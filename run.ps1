@@ -1,5 +1,13 @@
-New-NetFirewallRule -DisplayName 'TCP/445' -Profile @('Domain') -Direction Inbound -Action Allow -Protocol TCP -LocalPort @('445')
-New-NetFirewallRule -DisplayName 'UDP/137' -Profile @('Domain') -Direction Inbound -Action Allow -Protocol UDP -LocalPort @('137')
-Set-NetFirewallRule -DisplayGroup “Remote Service Management” -Enabled True -Profile domain
-reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\system /v LocalAccountTokenFilterPolicy /t REG_DWORD /d 1 /f
-netsh advfirewall firewall set rule group="File and Printer Sharing" new enable=Yes  
+# Create inbound firewall rules for TCP 445 and UDP 137
+New-NetFirewallRule -DisplayName 'Allow Inbound TCP 445' -Direction Inbound -Profile Domain -Action Allow -Protocol TCP -LocalPort 445
+New-NetFirewallRule -DisplayName 'Allow Inbound UDP 137' -Direction Inbound -Profile Domain -Action Allow -Protocol UDP -LocalPort 137
+
+# Enable the built-in "Remote Service Management" firewall group for the Domain profile
+Set-NetFirewallRule -DisplayName "Remote Service Management (RPC)" -Profile Domain -Enabled True
+Set-NetFirewallRule -DisplayName "Remote Service Management (RPC-EPMAP)" -Profile Domain -Enabled True
+
+# Add or modify the LocalAccountTokenFilterPolicy registry key using a native PowerShell cmdlet
+Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\system" -Name "LocalAccountTokenFilterPolicy" -Value 1 -Type DWORD -Force
+Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name 'LocalAccountTokenFilterPolicy' -Value 1 -Type DWORD -Force
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters' -Name 'AutoShareServer' -Value 1 -Type DWORD -Force
+Restart-Service -Name 'LanmanServer' -Force
